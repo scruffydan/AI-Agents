@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Add read_file rules for external Git configs to ~/.gemini/antigravity-cli/settings.json."""
 
+import argparse
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -48,6 +50,10 @@ def external_git_files(home: Path) -> list[Path]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("-y", "--yes", action="store_true",
+                        help="Update existing settings without prompting (backs up first).")
+    args = parser.parse_args()
     home = Path.home()
     rules = [f"read_file({p.as_posix()})" for p in external_git_files(home)]
     if not rules:
@@ -57,26 +63,42 @@ def main() -> int:
     dest = home / ".gemini/antigravity-cli/settings.json"
     if dest.is_symlink():
         raise ValueError(f"Refusing to update symlink: {dest}")
+    if dest.exists() and not dest.is_file():
+        raise ValueError(f"Not a regular file: {dest}")
     original = dest.read_bytes() if dest.exists() else None
     data = json.loads(original) if original is not None else {}
     allow = data.setdefault("permissions", {}).setdefault("allow", [])
     added = [r for r in rules if r not in allow]
     if not added:
+        dest.chmod(0o600)
         print(f"Unchanged: {dest}")
         return 0
 
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    allow.extend(added)
     if original is not None:
-        with tempfile.NamedTemporaryFile(dir=dest.parent, prefix="settings.json.",
-                                         suffix=".bak", delete=False) as backup:
-            backup.write(original)
-        print(f"Backed up: {backup.name}")
+        if not args.yes:
+            try:
+                answer = input(f"Add Git read permissions to {dest} (backup first)? [y/N]: ")
+            except EOFError:
+                print("Aborted: no confirmation received.")
+                return 1
+            if answer.strip().lower() not in {"y", "yes"}:
+                print("Aborted.")
+                return 0
+            if dest.is_symlink() or dest.read_bytes() != original:
+                raise ValueError("Settings changed during confirmation. Run setup again.")
+        backups = home / ".ai-agents-backups"
+        backups.mkdir(exist_ok=True)
+        prefix = datetime.now().strftime("antigravity-%Y%m%d-%H%M%S-")
+        backup = Path(tempfile.mkdtemp(dir=backups, prefix=prefix)) / dest.name
+        backup.write_bytes(original)
+        print(f"Backed up: {dest} -> {backup}")
+
+    allow.extend(added)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     # Finish writing privately before replacing the active settings.
     with tempfile.TemporaryDirectory(dir=dest.parent) as staging:
         pending = Path(staging) / dest.name
         pending.write_text(json.dumps(data, indent=2) + "\n")
-        pending.chmod(0o600)
         pending.replace(dest)
     print(f"Updated: {dest}")
     for rule in added:
@@ -85,6 +107,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    os.umask(0o077)
     try:
         raise SystemExit(main())
     except (OSError, ValueError) as exc:

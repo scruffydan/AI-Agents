@@ -712,16 +712,28 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
         self.assertEqual(config.stat().st_mode & 0o777, 0o600)
         self.assertFalse((self.home / ".ai-agents-backups").exists())
 
-    def init_antigravity(self):
+    def init_antigravity(self, *args, input_text=""):
         env = {
             k: v for k, v in os.environ.items()
             if k not in {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM", "XDG_CONFIG_HOME"}
         }
         env["HOME"] = str(self.home)
         return subprocess.run(
-            [sys.executable, str(REPO / "antigravity-init.py")],
-            cwd=self.root, env=env, capture_output=True, text=True,
+            [sys.executable, str(REPO / "antigravity-init.py"), *args],
+            cwd=self.root, env=env, capture_output=True, text=True, input=input_text,
         )
+
+    def test_antigravity_init_without_confirmation_preserves_settings(self):
+        (self.home / ".gitconfig").write_text("[core]\n    excludesfile = ~/ignore\n")
+        config = self.home / ".gemini/antigravity-cli/settings.json"
+        config.parent.mkdir(parents=True)
+        config.write_text('{"keep": true}\n')
+        for answer, code in (("n\n", 0), ("\n", 0), ("", 1)):
+            with self.subTest(answer=answer):
+                result = self.init_antigravity(input_text=answer)
+                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                self.assertEqual(config.read_text(), '{"keep": true}\n')
+                self.assertFalse((self.home / ".ai-agents-backups").exists())
 
     def test_antigravity_init_merges_external_git_files_and_backs_up(self):
         dotfiles = self.home / "dotfiles/git"
@@ -742,7 +754,7 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
         original = '{"trustedWorkspaces": ["/tmp/work"], "permissions": {"allow": ["command(git status)"]}}\n'
         config.write_text(original)
 
-        result = self.init_antigravity()
+        result = self.init_antigravity(input_text="yes\n")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         updated = json.loads(config.read_text())
         self.assertEqual(updated["trustedWorkspaces"], ["/tmp/work"])
@@ -753,12 +765,16 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
                 *(f"read_file({p.resolve().as_posix()})" for p in (xdg / "config", included, excludes, xdg / "ignore")),
             ],
         )
-        backup, = config.parent.glob("settings.json.*.bak")
+        backups = self.home / ".ai-agents-backups"
+        backup, = backups.glob("antigravity-*/settings.json")
         self.assertEqual(backup.read_text(), original)
         self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(backup.parent.stat().st_mode & 0o777, 0o700)
         self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        config.chmod(0o644)
         self.assertIn("Unchanged:", self.init_antigravity().stdout)
-        self.assertEqual(list(config.parent.glob("*.bak")), [backup])
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(list(backups.iterdir()), [backup.parent])
 
     def test_antigravity_preserves_previous_backups_and_symlink_targets(self):
         config = self.home / ".gemini/antigravity-cli/settings.json"
@@ -769,13 +785,13 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
         target.write_text("keep")
         config.with_suffix(".json.bak").symlink_to(target)
         versions = []
-        for name in ("first", "second"):
+        for name, flag in (("first", "--yes"), ("second", "-y")):
             versions.append(config.read_bytes())
             (self.home / ".gitconfig").write_text(f"[core]\n    excludesfile = ~/{name}\n")
-            result = self.init_antigravity()
+            result = self.init_antigravity(flag)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(target.read_text(), "keep")
-        backups = config.parent.glob("settings.json.*.bak")
+        backups = (self.home / ".ai-agents-backups").glob("antigravity-*/settings.json")
         self.assertCountEqual([p.read_bytes() for p in backups], versions)
 
     def test_antigravity_refuses_settings_symlinks(self):
@@ -784,10 +800,10 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
         config.parent.mkdir(parents=True)
         target = self.home / "target"
         config.symlink_to(target)
-        self.assertNotEqual(self.init_antigravity().returncode, 0)
+        self.assertNotEqual(self.init_antigravity("--yes").returncode, 0)
         self.assertFalse(target.exists())
         target.write_text("{}")
-        self.assertNotEqual(self.init_antigravity().returncode, 0)
+        self.assertNotEqual(self.init_antigravity("--yes").returncode, 0)
         self.assertTrue(config.is_symlink())
         self.assertEqual(target.read_text(), "{}")
 
@@ -803,6 +819,8 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
         result = self.init_antigravity()
         self.assertEqual(result.returncode, 0, result.stderr)
         config = self.home / ".gemini/antigravity-cli/settings.json"
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        self.assertFalse((self.home / ".ai-agents-backups").exists())
         self.assertEqual(json.loads(config.read_text())["permissions"]["allow"], [
             f"read_file({included.resolve()})", f"read_file({self.home.resolve()}/work-ignore)",
         ])

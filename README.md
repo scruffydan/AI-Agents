@@ -109,9 +109,12 @@ includes, run the script from each relevant repository using its absolute path.
 Git evaluates conditions in the current directory. Repository-local settings
 do not grant file access. A failed Git query stops setup before any changes.
 
-The initializer refuses symlinked settings files. Each update saves a unique
-`settings.json.<suffix>.bak` beside the original and replaces the settings
-atomically. Both files have mode `600`. Unchanged settings are left alone.
+Like OpenCode, the initializer asks before changing an existing file. Use
+`-y` or `--yes` for unattended updates. Both paths save the previous file under
+`~/.ai-agents-backups/antigravity-<timestamp>-<suffix>/settings.json` before
+merging the new rules. The initializer refuses symlinks and keeps settings and
+backups private (mode `600`). Fresh installs and unchanged rules need no prompt
+or backup. If the rules are already present, only file permissions are corrected.
 
 This applies to the standalone Antigravity CLI (`agy`). It does not configure
 the Antigravity desktop app or hosts that launch `agy acp` with an isolated
