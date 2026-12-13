@@ -5,9 +5,9 @@ description: Edit prose to remove AI writing patterns such as stock vocabulary, 
 
 # Unslop
 
-Edit for clarity in the author's voice. Use the patterns below as prompts for
-judgment. Keep precise technical terms, quotations, and qualifications that
-convey uncertainty, scope, conditions, or exceptions.
+Factual accuracy, technical precision, genuine uncertainty, the author's voice,
+and the intended meaning take priority over every style suggestion below.
+Preserve quotations and qualifications that convey scope, conditions, or exceptions.
 
 ## Patterns to detect and fix
 
@@ -29,7 +29,7 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 
 ### Style
 
-13. **Em dash overuse.** If repeated asides interrupt the sentence, move the important point into its own sentence.
+13. **Em dash overuse.** Keep dashes or parentheses when they clarify an aside. If repeated interruptions make the sentence hard to follow, split it.
 14. **Colon overuse.** Rewrite empty lead-ins so readers reach the point sooner.
 15. **Boldface overuse.** Reserve emphasis for what helps readers scan.
 16. **Inline-header lists.** Remove labels that repeat the first words of a bullet.
@@ -45,7 +45,7 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 ### Filler
 
 23. **Filler phrases.** "In order to" becomes "To". "Due to the fact that" becomes "Because". Delete "It is important to note that".
-24. **Excessive hedging.** Shorten "could potentially" to "could". Keep "may fail under load" when the failure is possible but unconfirmed.
+24. **Excessive hedging.** Remove redundant hedges without increasing certainty. Shorten "could potentially fail" to "could fail". Keep "may fail under load" when the failure is possible but unconfirmed.
 25. **Generic conclusions.** "The future looks bright." State specific plans or facts.
 
 ### Jargon
@@ -57,7 +57,7 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 27. **Describe behavior.** Replace vague praise with a supported fact. For example, "`.toSQL()` returns the query string" explains what the reader can inspect.
 28. **Shorten or split dense sentences.** If the reader has to backtrack to parse a sentence, break it in two or drop clauses. One idea per sentence.
 29. **Active voice.** Prefer it. Catch "is/are/was/were + past participle" and name the actor: "queries are validated" becomes "the compiler validates queries", "the file is parsed by the loader" becomes "the loader parses the file". Passive is fine only when the actor is unknown or genuinely doesn't matter.
-30. **Adverbs.** Cut empty intensifiers. Keep words like "usually" or "sometimes" when they change the claim. Use measurements only when available.
+30. **Adverbs.** Cut empty intensifiers. Keep "partially restored" or "temporarily disabled" when the adverb specifies extent or duration. Use measurements only when available.
 31. **Prefer the plain word.** "utilize" and "leverage" become "use", "facilitate" becomes "help", "numerous" becomes "many", "in the event that" becomes "if". The fancier synonym is rarely clearer.
 32. **Mannered prose.** Metaphor or flourish where a literal phrase exists: aphorisms ("wire it or delete it"), rhetorical fragments for effect, personified code ("the plan holds it"), figurative verbs ("rides along", "stands on"), stock framing phrases. "A dial worth turning" becomes "a parameter worth varying". Say what you mean. Rule 26 covers the metaphor nouns.
 33. **Over-compression.** Dropped articles, verbless fragments, symbol-speak, and abbreviations that make the reader decode instead of read. "Parser rejects bad date → exit 2, no write" becomes "The parser rejects a bad date, exits with code 2, and writes nothing." Write whole sentences with their articles and verbs, and spell out arrows and abbreviations.
