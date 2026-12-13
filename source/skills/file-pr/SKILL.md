@@ -5,8 +5,6 @@ description: Open, reuse, or update a GitHub pull request. Use when asked to fil
 
 # File PR
 
-Open or update a PR only within the current task's authorization.
-
 ## Find the PR
 
 Identify the head and base repositories and branches. Look for an open PR with
@@ -20,17 +18,13 @@ the task calls for them.
 
 ## Reuse or update an existing PR
 
-Reuse a matching open PR. Report its URL and make only the requested changes.
-A request to update the branch does not by itself authorize editing the PR title
-or description. If branch changes make the description inaccurate or incomplete,
-explain what needs to change and ask before editing it, unless the user already
-explicitly requested that description update. Continue authorized branch work
-while awaiting that decision.
+Reuse a matching open PR. A branch update alone leaves the PR title and
+description unchanged. If either becomes inaccurate, propose a correction and
+ask before editing it unless already authorized. Continue the branch work.
 
 ## Open a new PR or write authorized metadata
 
-Create a PR when no matching one exists and creation is authorized. Use the
-following writing guidance for new PRs and for authorized metadata edits.
+Create a PR only when creation is authorized and no matching PR exists.
 
 PR titles usually become commit messages, so follow the repository's title
 conventions. Look at recently merged PRs and Git history for examples. Prefer a
@@ -77,8 +71,7 @@ Confirm the PR URL and state. Say whether you opened, updated, or reused it and
 identify any pending decision about its description. If the user asked to
 monitor the PR, use the environment's PR monitoring tools.
 
-Do not post a follow-up PR comment unless it serves the user's request. When a
-comment is needed, use the `leaving-pr-comments` skill.
+For authorized follow-up comments, use `leaving-pr-comments`.
 
 ## Source
 

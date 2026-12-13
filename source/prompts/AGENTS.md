@@ -1,6 +1,6 @@
 # Shared coding instructions
 
-Shared defaults for OpenCode, Claude Code, and Codex. Follow repository
+Shared defaults for OpenCode, Claude Code, Codex, and Antigravity. Follow repository
 guidance and the user's current request within the harness's instruction
 hierarchy.
 

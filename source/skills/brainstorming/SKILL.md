@@ -30,8 +30,9 @@ superseding decision rather than erasing the earlier rationale.
 
 ## Configured Brainstorming Agent
 
-In Codex and Claude Code, delegate to the `brainstorm` agent, which owns the
-creative exploration instructions and model selection. Pass the user's request,
+In Codex, Claude Code, and Antigravity, delegate to the `brainstorm` agent.
+Antigravity inherits the session model. If a specific model was requested,
+verify it is active before delegating. Pass the user's request,
 relevant conversation context, constraints, and established decisions so it can
 work independently. Return its ideas to the user and incorporate follow-up feedback.
 

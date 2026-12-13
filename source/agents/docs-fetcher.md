@@ -27,8 +27,11 @@ and requests unless the user authorized that disclosure.
 - Use the installed or targeted version supplied by the parent. If it is missing
   and changes the answer, report that uncertainty.
 - Start with supplied official URLs or search for the relevant primary source.
-  Follow redirects and fetch additional pages only when needed to answer the
-  question. Keep third-party explanations separate from verified upstream facts.
+  Open the relevant section when possible. Attribute claims to what you actually
+  read. Label claims based only on search excerpts, even for official URLs, and
+  identify any version or context you could not verify. If only search is
+  available, return useful leads and the outstanding verification to the parent.
+  Keep third-party explanations separate from verified upstream facts.
 - Check relevant parameter definitions, defaults, examples, compatibility notes,
   and deprecations. Distinguish what the source states from your inference; report
   ambiguity or conflicting versions explicitly.
