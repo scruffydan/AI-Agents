@@ -581,11 +581,23 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
         destination = self.home / "Knowledge/sample-wiki"
         destination.parent.mkdir(parents=True)
         destination.symlink_to(target, target_is_directory=True)
-        result = self.run_install("codex", "--clone-repo", str(source))
+        result = self.run_install("codex", "--clone-repo", str(source), "--init-local")
         self.assertEqual(result.returncode, 1)
+        self.assertFalse((self.home / ".config/ai-agents/local.md").exists())
         self.assertTrue(destination.is_symlink())
         self.assertEqual((target / "sentinel").read_text(), "keep")
         self.assertFalse((target / ".git").exists())
+
+    def test_clone_collision_does_not_link_unrelated_context(self):
+        source = self.local_repository()
+        unrelated = self.home / "Knowledge/sample-wiki/AGENTS.md"
+        unrelated.parent.mkdir(parents=True)
+        unrelated.write_text("Different project")
+        result = self.run_install("codex", "--clone-repo", str(source), "--init-local")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(unrelated.read_text(), "Different project")
+        self.assertFalse((self.home / ".config/ai-agents/local.md").exists())
+        self.assertFalse((self.home / ".codex").exists())
 
     def test_clone_failure_initializes_local_context_without_installing(self):
         result = self.run_install("codex", "--clone-repo", str(self.home / "missing.git"), "--init-local")
@@ -741,8 +753,66 @@ install.install(list(build.HARNESSES), Path.home(), force=True)
                 *(f"read_file({p.resolve().as_posix()})" for p in (xdg / "config", included, excludes, xdg / "ignore")),
             ],
         )
-        self.assertEqual(config.with_suffix(".json.bak").read_text(), original)
+        backup, = config.parent.glob("settings.json.*.bak")
+        self.assertEqual(backup.read_text(), original)
+        self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
         self.assertIn("Unchanged:", self.init_antigravity().stdout)
+        self.assertEqual(list(config.parent.glob("*.bak")), [backup])
+
+    def test_antigravity_preserves_previous_backups_and_symlink_targets(self):
+        config = self.home / ".gemini/antigravity-cli/settings.json"
+        config.parent.mkdir(parents=True)
+        original = b'{"keep": true}\r\n'
+        config.write_bytes(original)
+        target = self.home / "unrelated"
+        target.write_text("keep")
+        config.with_suffix(".json.bak").symlink_to(target)
+        versions = []
+        for name in ("first", "second"):
+            versions.append(config.read_bytes())
+            (self.home / ".gitconfig").write_text(f"[core]\n    excludesfile = ~/{name}\n")
+            result = self.init_antigravity()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(target.read_text(), "keep")
+        backups = config.parent.glob("settings.json.*.bak")
+        self.assertCountEqual([p.read_bytes() for p in backups], versions)
+
+    def test_antigravity_refuses_settings_symlinks(self):
+        (self.home / ".gitconfig").write_text("[core]\n    excludesfile = ~/ignore\n")
+        config = self.home / ".gemini/antigravity-cli/settings.json"
+        config.parent.mkdir(parents=True)
+        target = self.home / "target"
+        config.symlink_to(target)
+        self.assertNotEqual(self.init_antigravity().returncode, 0)
+        self.assertFalse(target.exists())
+        target.write_text("{}")
+        self.assertNotEqual(self.init_antigravity().returncode, 0)
+        self.assertTrue(config.is_symlink())
+        self.assertEqual(target.read_text(), "{}")
+
+    def test_antigravity_uses_active_global_includes_but_ignores_local_paths(self):
+        subprocess.run(["git", "init", "--quiet", str(self.root)], check=True)
+        subprocess.run(["git", "config", "--local", "core.attributesfile", "~/local"],
+                       cwd=self.root, check=True)
+        included = self.home / "work-config"
+        included.write_text("[core]\n    excludesfile = ~/work-ignore\n")
+        (self.home / ".gitconfig").write_text(
+            f'[includeIf "gitdir:{self.root.resolve()}/"]\n    path = ~/work-config\n'
+        )
+        result = self.init_antigravity()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = self.home / ".gemini/antigravity-cli/settings.json"
+        self.assertEqual(json.loads(config.read_text())["permissions"]["allow"], [
+            f"read_file({included.resolve()})", f"read_file({self.home.resolve()}/work-ignore)",
+        ])
+
+    def test_antigravity_reports_git_config_errors_before_writing(self):
+        (self.home / ".gitconfig").write_text("[invalid\n")
+        result = self.init_antigravity()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("git config", result.stderr)
+        self.assertFalse((self.home / ".gemini/antigravity-cli/settings.json").exists())
 
     def test_antigravity_init_no_external_gitconfig_writes_nothing(self):
         (self.home / ".gitconfig").write_text("[user]\n    name = Test\n")

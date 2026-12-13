@@ -104,8 +104,14 @@ overwriting your other CLI settings:
 
 The initializer detects external files referenced by your global Git config
 (includes, symlinks, XDG `~/.config/git/` files, `core.excludesfile`, and
-`core.attributesfile`) and merges them into `permissions.allow`, saving a
-`settings.json.bak` copy first when updating an existing file.
+`core.attributesfile`) and merges them into `permissions.allow`. For conditional
+includes, run the script from each relevant repository using its absolute path.
+Git evaluates conditions in the current directory. Repository-local settings
+do not grant file access. A failed Git query stops setup before any changes.
+
+The initializer refuses symlinked settings files. Each update saves a unique
+`settings.json.<suffix>.bak` beside the original and replaces the settings
+atomically. Both files have mode `600`. Unchanged settings are left alone.
 
 This applies to the standalone Antigravity CLI (`agy`). It does not configure
 the Antigravity desktop app or hosts that launch `agy acp` with an isolated
@@ -329,8 +335,9 @@ existing Git SSH/HTTPS authentication:
 It clones into `~/Knowledge/<repo-name>/`, stripping a trailing `.git`.
 Local paths such as `.` and `/path/to/wiki/.` use the resolved directory name.
 Build validation completes before cloning, so invalid build options leave no clone.
-It refuses an existing destination, including a symlink, even with `--force`;
-there is no automatic pull, reset, or replacement. A failed clone still initializes
+It refuses an existing destination, including a symlink, even with `--force`,
+and leaves `local.md` untouched in that case. Once the installer reserves a
+new destination, a failed clone still initializes
 `local.md` when `--init-local` is selected, pointing to the requested repository's
 `AGENTS.md` at its intended checkout location. Agents report an unavailable checkout
 or entry point and continue without it. The installer stops harness installation
@@ -350,7 +357,7 @@ not migrate that file, and the new shared instructions consult only `local.md`.
 
 The flags are independent: cloning alone does not create `local.md`. Combining
 both flags creates a pointer to `~/Knowledge/<repo-name>/AGENTS.md` in a **new**
-`local.md` from the requested repository name, even if cloning fails or the entry
+`local.md` after reserving the new destination, even if Git fails or the entry
 point is not yet present. With no repository specified, `--init-local` creates the
 neutral template. Always use `AGENTS.md` as a knowledge repository's entry point.
 Existing local context is preserved. Use this example when updating a machine's
