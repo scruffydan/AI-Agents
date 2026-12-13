@@ -4,6 +4,8 @@ import json
 import re
 import tomllib
 
+YAML_RESERVED_WORDS = {"null", "true", "false", "yes", "no", "on", "off"}
+
 
 def yaml_string(value: str) -> str:
     """Quote Unicode without JSON surrogate pairs or YAML line normalization."""
@@ -17,7 +19,7 @@ def yaml_scalar(value: str) -> str:
         return value
     if (re.fullmatch(r"[A-Za-z_][A-Za-z0-9_ .,/()@\"'?!-]*", value)
             and value == value.strip()
-            and value.lower() not in {"null", "true", "false", "yes", "no", "on", "off"}):
+            and value.lower() not in YAML_RESERVED_WORDS):
         return value
     return yaml_string(value)
 

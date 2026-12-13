@@ -9,6 +9,7 @@ if sys.version_info < (3, 11):
     raise SystemExit("Python 3.11 or newer is required.")
 
 import argparse
+import json
 import re
 import shutil
 import tomllib
@@ -56,6 +57,55 @@ def validate_name(name: str) -> str:
     if not NAME_RE.fullmatch(name) or len(name) > 64:
         raise ValueError("Names must use lowercase letters/digits and single hyphens (max 64 characters).")
     return name
+
+
+def skill_string(value: str) -> str:
+    """Accept plain text and single-line quoted strings, not arbitrary YAML."""
+    if value.startswith('"'):
+        return json.loads(value)
+    if re.fullmatch(r"'(?:[^']|'')*'", value):
+        return value[1:-1].replace("''", "'")
+    if (not value or not value[0].isalpha() or re.search(r":(\s|$)|\s#", value)
+            or value.lower() in renderers.YAML_RESERVED_WORDS):
+        raise ValueError("use a quoted string for ambiguous YAML values")
+    return value
+
+
+def validate_skill_description(description: str) -> None:
+    if (not description.strip() or len(description) > 1024
+            or re.search(r"[<>\r\n]", description)):
+        raise ValueError("expected a nonempty single-line description of at most 1024 characters without < or >")
+
+
+def validate_skill(folder: Path) -> None:
+    validate_name(folder.name)
+    path = folder / "SKILL.md"
+    if not path.is_file():
+        raise ValueError("expected a skill folder containing SKILL.md")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        raise ValueError("expected YAML frontmatter between --- lines")
+    end = lines.index("---", 1)
+    fields = {}
+    for line in lines[1:end]:
+        key, separator, value = line.partition(": ")
+        if not separator or key not in {"name", "description"} or key in fields:
+            raise ValueError("expected only name and description, each on its own line")
+        fields[key] = skill_string(value.strip())
+    if fields.get("name") != folder.name:
+        raise ValueError("name must match the skill folder")
+    validate_skill_description(fields.get("description", ""))
+    body = "\n".join(lines[end + 1:])
+    if not body.strip():
+        raise ValueError("skill body must not be empty")
+    for link in re.findall(r"\]\(([^)\s]+)\)", body):
+        if "://" in link or link.startswith("#"):
+            continue
+        resource = Path(link.partition("#")[0])
+        if (resource.is_absolute() or ".." in resource.parts
+                or any(is_os_metadata(part) for part in resource.parts)
+                or not (folder / resource).is_file()):
+            raise ValueError(f"missing or invalid skill resource: {link}")
 
 
 def validate_harnesses(harnesses: list[str]) -> list[str]:
@@ -157,6 +207,13 @@ def build(
     model_profiles.cache_clear()
     agents = load_agents()
     notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_bytes()
+    for folder in sorted(SKILLS.iterdir()):
+        if is_os_metadata(folder.name):
+            continue
+        try:
+            validate_skill(folder)
+        except ValueError as exc:
+            raise ValueError(f"{folder / 'SKILL.md'}: {exc}") from exc
 
     # Finish rendering before replacing the previous successful build.
     outputs = {}

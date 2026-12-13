@@ -11,7 +11,7 @@ if sys.version_info < (3, 11):
     raise SystemExit("Python 3.11 or newer is required.")
 
 import build
-from renderers import yaml_string
+from renderers import yaml_scalar, yaml_string
 
 
 def create_agent(name: str, description: str, profile: str, harnesses: list[str]) -> None:
@@ -42,10 +42,11 @@ def create_agent(name: str, description: str, profile: str, harnesses: list[str]
 
 def create_skill(name: str, description: str) -> None:
     build.validate_name(name)
+    build.validate_skill_description(description)
     path = build.SKILLS / name
     path.mkdir()  # Exclusive: never replace an existing folder or symlink.
     (path / "SKILL.md").write_text(
-        f"---\nname: {name}\ndescription: {yaml_string(description)}\n---\n\n"
+        f"---\nname: {yaml_scalar(name)}\ndescription: {yaml_string(description)}\n---\n\n"
         f"# {name.replace('-', ' ').title()}\n\n"
         "TODO: Describe when to use this skill, its steps, and the expected result.\n"
     )

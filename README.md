@@ -172,9 +172,14 @@ harness is selected.
   --description "Investigate slow database queries and explain their causes."
 ```
 
-Edit `source/skills/database-debugging/SKILL.md`. Keep YAML frontmatter to `name`
-and `description`, and keep instructions portable across harnesses. Supporting
-files can sit beside `SKILL.md` and use relative links. The whole folder is
+Edit `source/skills/database-debugging/SKILL.md`. Use a YAML header delimited by
+`---` lines. Write `name` and `description` once each on separate lines. The name
+must match the folder. Use a nonempty description of up to 1,024 characters
+without angle brackets. For plain text, start with a letter. Quote ambiguous
+values such as `"on"` or `"Review: check the diff"` using JSON double quotes or
+YAML single quotes. Include a nonempty instruction body and keep it portable
+across harnesses. Link supporting files with relative paths inside the skill
+folder. The whole folder is
 copied unchanged, without token expansion, except for macOS `.DS_Store` and Windows
 `Thumbs.db`, `ehthumbs.db`, and `Desktop.ini` metadata (Windows names match regardless
 of capitalization) and the `.claude` folders Claude Code leaves beside files it
@@ -426,7 +431,8 @@ python3 -m unittest discover -s tests
 ```
 
 Tests use temporary repositories and isolated home directories. Build checks cover
-agent metadata, model references, includes, TOML, and duplicate agent paths before
-replacing output. Generated YAML and skill metadata are not validated for harness
-requirements; permission tests model OpenCode rules locally rather than testing
-live enforcement.
+agent metadata, model references, includes, TOML, duplicate agent paths, and
+each skill's entry point, metadata, body and direct local file links before
+replacing output. Skill validation covers this repository's single-line format.
+Harness-specific YAML loading and live permissions remain unverified by these
+tests. The OpenCode permission tests model the rules locally.
