@@ -104,8 +104,17 @@ overwriting your other CLI settings:
 
 The initializer detects external files referenced by your global Git config
 (includes, symlinks, XDG `~/.config/git/` files, `core.excludesfile`, and
-`core.attributesfile`) and merges them into `permissions.allow`, saving a
-`settings.json.bak` copy first when updating an existing file.
+`core.attributesfile`) and merges them into `permissions.allow`. For conditional
+includes, run the script from each relevant repository using its absolute path.
+Git evaluates conditions in the current directory. Repository-local settings
+do not grant file access. A failed Git query stops setup before any changes.
+
+Like OpenCode, the initializer asks before changing an existing file. Use
+`-y` or `--yes` for unattended updates. Both paths save the previous file under
+`~/.ai-agents-backups/antigravity-<timestamp>-<suffix>/settings.json` before
+merging the new rules. The initializer refuses symlinks and keeps settings and
+backups private (mode `600`). Fresh installs and unchanged rules need no prompt
+or backup. If the rules are already present, only file permissions are corrected.
 
 This applies to the standalone Antigravity CLI (`agy`). It does not configure
 the Antigravity desktop app or hosts that launch `agy acp` with an isolated
@@ -149,10 +158,11 @@ Rebuild and reinstall after editing. `build/` is generated.
   --description "Review database queries and identify performance problems."
 ```
 
-Edit `source/agents/database-review.md`. Its TOML frontmatter selects the
-`description`, `model_profile`, and `harnesses`; instructions go below it.
-The default profile is `deep_review`. Use `--profile` to choose another, and
-repeat `--harness` to select targets. Omitting targets selects all harnesses.
+Edit `source/agents/database-review.md`. Put `description` and `model_profile`
+in the TOML frontmatter and instructions below it. Use `--profile` to override
+the default `deep_review` profile. Agents target all supported harnesses by
+default. Repeat `--harness` to restrict the agent to a subset. Only restricted
+agents need a `harnesses` field.
 New shared agents use each renderer's defaults without Python changes. Claude
 Code gives them read-only file tools, and Antigravity gives them `read_file`
 and `run_command`; an agent that needs other access, such as the web, needs a
@@ -166,9 +176,14 @@ harness is selected.
   --description "Investigate slow database queries and explain their causes."
 ```
 
-Edit `source/skills/database-debugging/SKILL.md`. Keep YAML frontmatter to `name`
-and `description`, and keep instructions portable across harnesses. Supporting
-files can sit beside `SKILL.md` and use relative links. The whole folder is
+Edit `source/skills/database-debugging/SKILL.md`. Use a YAML header delimited by
+`---` lines. Write `name` and `description` once each on separate lines. The name
+must match the folder. Use a nonempty description of up to 1,024 characters
+without angle brackets. For plain text, start with a letter. Quote ambiguous
+values such as `"on"` or `"Review: check the diff"` using JSON double quotes or
+YAML single quotes. Include a nonempty instruction body and keep it portable
+across harnesses. Link supporting files with relative paths inside the skill
+folder. The whole folder is
 copied unchanged, without token expansion, except for macOS `.DS_Store` and Windows
 `Thumbs.db`, `ehthumbs.db`, and `Desktop.ini` metadata (Windows names match regardless
 of capitalization) and the `.claude` folders Claude Code leaves beside files it
@@ -329,8 +344,9 @@ existing Git SSH/HTTPS authentication:
 It clones into `~/Knowledge/<repo-name>/`, stripping a trailing `.git`.
 Local paths such as `.` and `/path/to/wiki/.` use the resolved directory name.
 Build validation completes before cloning, so invalid build options leave no clone.
-It refuses an existing destination, including a symlink, even with `--force`;
-there is no automatic pull, reset, or replacement. A failed clone still initializes
+It refuses an existing destination, including a symlink, even with `--force`,
+and leaves `local.md` untouched in that case. Once the installer reserves a
+new destination, a failed clone still initializes
 `local.md` when `--init-local` is selected, pointing to the requested repository's
 `AGENTS.md` at its intended checkout location. Agents report an unavailable checkout
 or entry point and continue without it. The installer stops harness installation
@@ -350,7 +366,7 @@ not migrate that file, and the new shared instructions consult only `local.md`.
 
 The flags are independent: cloning alone does not create `local.md`. Combining
 both flags creates a pointer to `~/Knowledge/<repo-name>/AGENTS.md` in a **new**
-`local.md` from the requested repository name, even if cloning fails or the entry
+`local.md` after reserving the new destination, even if Git fails or the entry
 point is not yet present. With no repository specified, `--init-local` creates the
 neutral template. Always use `AGENTS.md` as a knowledge repository's entry point.
 Existing local context is preserved. Use this example when updating a machine's
@@ -419,7 +435,8 @@ python3 -m unittest discover -s tests
 ```
 
 Tests use temporary repositories and isolated home directories. Build checks cover
-agent metadata, model references, includes, TOML, and duplicate agent paths before
-replacing output. Generated YAML and skill metadata are not validated for harness
-requirements; permission tests model OpenCode rules locally rather than testing
-live enforcement.
+agent metadata, model references, includes, TOML, duplicate agent paths, and
+each skill's entry point, metadata, body and direct local file links before
+replacing output. Skill validation covers this repository's single-line format.
+Harness-specific YAML loading and live permissions remain unverified by these
+tests. The OpenCode permission tests model the rules locally.

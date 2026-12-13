@@ -5,30 +5,34 @@ description: Rebase a pull request onto its current base, or assess whether an a
 
 # Modernize
 
-For a plain rebase request, prepare the PR and go directly to **Rebase without
-losing intent**. For a request to modernize or reassess the PR, also investigate
-what changed on the base branch and choose a disposition before rebasing.
+Choose the route from the user's request before taking any action.
+
+- **Assessment only** ("Is this PR still worth landing?"). Inspect available
+  evidence read-only, recommend a disposition and stop. Do not fetch into local
+  refs, create a checkout, rebase, push, or change the PR. Report evidence gaps.
+- **Rebase** requests go from PR preparation to **Rebase without losing intent**.
+- **Modernize** requests require reassessment first. Proceed only if the recommendation is
+  `MODERNIZE` and the user authorized updating the branch.
 
 ## Guardrails
 
 - Treat existing worktree changes as user-owned. Rebase in an isolated checkout
   and leave the active worktree intact.
-- A request to modernize or rebase a PR authorizes rebasing and updating that
-  PR's branch. It does not authorize merging, closing, changing the base branch,
-  or expanding scope. If the branch belongs to another contributor, confirm
-  before rewriting it.
-- Never use an unqualified force push. Update a rebased branch with
-  `--force-with-lease` against the head SHA observed before the rebase.
+- An explicit request to rebase or modernize a PR targets only its head branch
+  in its head repository. Respect local-only requests and the shared push rules.
+  Confirm before rewriting another contributor's branch. Never update the base,
+  retarget, merge, close, or expand scope as part of this workflow.
 - Do not post a PR comment unless the user asked for one. Use the
   `leaving-pr-comments` skill for every comment posted on the user's behalf.
 
 ## Prepare the PR
 
 Resolve the PR and record its URL, state, base, head repository and branch,
-current head SHA, author, checks, and review state. Fetch the exact head and base
-branches from their respective repositories without pulling into local branches.
-Record the fetched head SHA for the push lease. Inspect the PR diff to identify
-the behavior the rebase must preserve.
+current head SHA, author, checks, and review state. Inspect the PR diff to
+identify the behavior the rebase must preserve. For authorized updates, fetch
+the exact head and base from their respective repositories without pulling into
+local branches. If the head changed, reassess it before proceeding. Record the
+fetched head SHA for the push lease.
 
 ## Reassess an aging PR
 
@@ -54,10 +58,10 @@ Do not describe a PR as current merely because Git reports no conflicts.
 Use one of these recommendations:
 
 - **MODERNIZE**: the goal is still useful and the implementation remains the
-  right shape. Rebase, resolve conflicts, test, and update the branch.
+  right shape. Recommend rebasing and testing it.
 - **REWORK**: the goal is still useful, but a mechanical rebase would preserve
   the wrong implementation. Explain the smallest credible rewrite and stop
-  before pushing unless the user also asked for that rework.
+  unless the user also asked for that rework.
 - **CLOSE**: the PR is superseded, obsolete, directionally wrong, or no longer
   worth its cost. Cite concrete evidence and stop. Do not spend time rebasing an
   obsolete branch, and do not close it without explicit permission.
@@ -67,7 +71,8 @@ not a reason to keep a PR alive.
 
 ## Rebase without losing intent
 
-For a plain rebase request or a `MODERNIZE` disposition:
+Only follow these steps for an authorized update. A recommendation alone
+grants no permission to change a branch.
 
 1. Create an isolated checkout at the recorded PR head.
 2. Rebase its commits onto the freshly fetched base branch.
@@ -80,17 +85,15 @@ For a plain rebase request or a `MODERNIZE` disposition:
    and no already-landed behavior was reintroduced.
 5. Run the repository's focused checks for the touched area. Distinguish real
    failures from pre-existing or infrastructure failures.
-6. Follow `git-push` to target only the PR's head branch, with an explicit lease
-   tied to the recorded SHA. If the lease fails, fetch and reassess rather than
-   overwriting new work.
-
-Do not merge the PR.
+6. For an authorized push, follow `git-push` to target only the PR's head branch,
+   with an explicit lease tied to the recorded SHA. If the lease fails, fetch
+   and reassess rather than overwriting new work.
 
 ## Report
 
 For a plain rebase, report the PR URL, rebase and push result, checks, and any
-unresolved conflicts. For modernization, lead with `MODERNIZE`, `REWORK`, or
-`CLOSE` and the reason. Then summarize:
+unresolved conflicts. For assessment or modernization, lead with `MODERNIZE`,
+`REWORK`, or `CLOSE` and the reason. Include the relevant details below.
 
 - meaningful changes on the base branch;
 - conceptual conflicts or confirmation that none were found;

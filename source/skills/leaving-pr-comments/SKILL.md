@@ -5,11 +5,8 @@ description: Format and check comments an agent posts on GitHub for the user, in
 
 # Leaving PR Comments
 
-Post a comment only when the user asked for it or the current task already
-authorizes it.
-
-Prefix every agent-authored comment left on the user's behalf with this GitHub
-note callout:
+For authorized comments on the user's behalf, start with this GitHub note
+callout.
 
 ```md
 > [!NOTE]
@@ -50,7 +47,5 @@ Resolve a review thread only after its response was posted successfully.
 
 Adapted from Theo Browne's
 [tstack leaving-pr-comments skill](https://github.com/t3dotgg/tstack/blob/6efae364201abc9d9f07443e9caa461f42e51090/skills/leaving-pr-comments/SKILL.md).
-The instruction body is unchanged except for the opening authorization
-sentence. The description was rewritten to name what the skill covers and
-excludes. Upstream's Codex-only `agents/openai.yaml` was not copied, and this
-source note was added. The upstream MIT notice is retained in [LICENSE](LICENSE).
+This adaptation clarifies which authorized comments use the format. The
+upstream MIT notice is retained in [LICENSE](LICENSE).

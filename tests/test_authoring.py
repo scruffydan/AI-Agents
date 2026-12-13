@@ -36,6 +36,7 @@ class AuthoringTests(unittest.TestCase):
         body = 'Check C:\\queries and the literal delimiter """.\n{{include:_example.md}}'
         (self.root / "source/prompts/_example.md").write_text("Explain the result.")
         _, metadata, _ = source.read_text().split("+++", 2)
+        self.assertNotIn("harnesses", tomllib.loads(metadata))
         source.write_text(f"+++{metadata}+++\n\n{body}")
         self.cli("build.py")
         codex = self.root / "build/codex/.codex/agents/database-review.toml"
@@ -45,7 +46,8 @@ class AuthoringTests(unittest.TestCase):
                          body.replace("{{include:_example.md}}", "Explain the result."))
         claude = self.root / "build/claude/agents/database-review.md"
         opencode = self.root / "build/opencode/agents/database-review.md"
-        for path in (claude, opencode):
+        antigravity = self.root / "build/antigravity/agents/database-review.md"
+        for path in (claude, opencode, antigravity):
             line = next(line for line in path.read_text().splitlines() if line.startswith("description: "))
             self.assertEqual(json.loads(line.removeprefix("description: ")), description)
         self.assertIn("tools: Read, Glob, Grep\n", claude.read_text())
@@ -85,6 +87,8 @@ class AuthoringTests(unittest.TestCase):
         self.assertFalse((self.root / "source/agents/missing-profile.md").exists())
         self.cli("new.py", "agent", "brainstorm", success=False)
         self.cli("new.py", "skill", "brainstorming", success=False)
+        self.cli("new.py", "skill", "invalid", "--description", "Use <input>", success=False)
+        self.assertFalse((self.root / "source/skills/invalid").exists())
 
     def test_retired_primary_name_can_be_used_for_a_shared_subagent(self):
         self.cli("new.py", "agent", "thorough-plan")
@@ -140,6 +144,43 @@ class AuthoringTests(unittest.TestCase):
                 self.assertIn(expected, (self.root / "build" / target).read_text())
         codex = self.root / "build/codex/.codex/agents/unicode-agent.toml"
         self.assertEqual(tomllib.loads(codex.read_text())["description"], description)
+
+    def test_skill_names_that_yaml_would_coerce_are_quoted(self):
+        for name in ("on", "123"):
+            self.cli("new.py", "skill", name, "--description", "Review queries: check #1")
+        self.cli("build.py", "codex")
+        for name in ("on", "123"):
+            path = self.root / "build/codex/.agents/skills" / name / "SKILL.md"
+            self.assertEqual(json.loads(path.read_text().splitlines()[1].removeprefix("name: ")), name)
+
+    def test_invalid_skill_preserves_previous_build(self):
+        self.cli("build.py", "claude")
+        output = self.root / "build/claude/skills/code-review/SKILL.md"
+        original = output.read_bytes()
+        skill = self.root / "source/skills/example"
+        skill.mkdir()
+        header = "---\nname: example\ndescription: Read logs\n---\n"
+        for content in (
+            None,
+            header + "  \n",
+            header.replace("name: example", "name: other") + "Body",
+            header.replace("Read logs", '""') + "Body",
+            header.replace("Read logs", "true") + "Body",
+            header.replace("Read logs", "Query: logs") + "Body",
+            header.replace("Read logs", "x" * 1025) + "Body",
+            header.replace("Read logs", "Read logs\nname: example") + "Body",
+            header.replace("Read logs", "Read logs\ntools: all") + "Body",
+            header.rstrip("-\n") + "\nBody",
+            header + "See [details](missing.md).",
+            header + "See [details](../code-review/feedback.md).",
+        ):
+            with self.subTest(content=content):
+                if content is not None:
+                    (skill / "SKILL.md").write_text(content)
+                result = self.cli("build.py", "codex", success=False)
+                self.assertIn("example/SKILL.md", result.stderr)
+                self.assertEqual(output.read_bytes(), original)
+                self.assertFalse((self.root / "build/codex").exists())
 
     def test_finder_metadata_does_not_become_an_agent(self):
         (self.root / "source/agents/.DS_Store").write_bytes(b"\x00\xffFinder metadata")

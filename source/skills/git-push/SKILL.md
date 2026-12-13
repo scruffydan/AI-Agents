@@ -11,17 +11,13 @@ unrelated working-tree changes alone.
 
 Before pushing:
 
-- Apply the push or PR guidance in `verification-before-completion`, as applicable,
-  and use `update-readme` when needed. Pushing does not itself require new test runs.
-- Use `git-commit` for repository-specific message conventions. Free-form subjects
-  are valid when the repository uses them. Preserve existing commits when checking
-  message style.
+- Follow the push or PR guidance in `verification-before-completion`. For message
+  conventions, consult `git-commit` without rewriting existing commits.
 - Identify the source commit and exact destination refs. For each ref, inspect
   the outgoing commits and diff for unintended files and sensitive data.
   Use an available local secret scanner if appropriate, without printing secrets.
-- Confirm that intended changes are committed and assess divergence before
-  publishing. Resolve rejection or divergence under repository policy; destructive
-  history changes need explicit authorization.
+- Confirm the intended changes are committed and assess divergence. Handle
+  rejection or divergence under the shared Git rules and repository policy.
 
 For a single-branch push, name the verified remote and one explicit refspec.
 For example, from the checked topic branch use

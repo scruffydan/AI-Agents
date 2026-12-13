@@ -159,15 +159,6 @@ def repository_destination(source: str, home: Path) -> Path:
     return home / "Knowledge" / name
 
 
-def clone_repository(source: str, destination: Path) -> None:
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    # Reserve an empty destination without following or replacing an existing path.
-    destination.mkdir(mode=0o700)
-    result = subprocess.run(["git", "clone", "--", source, str(destination)])
-    if result.returncode:
-        raise ValueError(f"Git clone failed; inspect {destination} before retrying.")
-
-
 def init_local_context(home: Path, repository: Path | None = None) -> None:
     destination = home / ".config/ai-agents/local.md"
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -247,10 +238,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         build.build(harnesses, work=args.work, opencode_provider=args.opencode_provider)
         repository = None
+        if args.clone_repo:
+            repository = repository_destination(args.clone_repo, Path.home())
+            # Only a destination reserved by this run may become a knowledge pointer.
+            repository.mkdir(mode=0o700, parents=True)
         try:
-            if args.clone_repo:
-                repository = repository_destination(args.clone_repo, Path.home())
-                clone_repository(args.clone_repo, repository)
+            if repository is not None:
+                result = subprocess.run(["git", "clone", "--", args.clone_repo, str(repository)])
+                if result.returncode:
+                    raise ValueError(f"Git clone failed; inspect {repository} before retrying.")
         finally:
             if args.init_local:
                 init_local_context(Path.home(), repository)

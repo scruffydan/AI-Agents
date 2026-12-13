@@ -30,22 +30,16 @@ superseding decision rather than erasing the earlier rationale.
 
 ## Configured Brainstorming Agent
 
-In Codex and Claude Code, delegate to the `brainstorm` agent, which owns the
-creative exploration instructions and model selection. Pass the user's request,
-relevant conversation context, constraints, and established decisions so it can
-work independently. Return its ideas to the user and incorporate follow-up feedback.
-
-In OpenCode, use the `brainstorm` primary agent and confirm its active model in
-`/models`. Selecting an agent by ID leaves the session model unchanged; desktop
-agent switching can restore that agent's remembered or configured model. Loading
-this skill alone does not select a model.
-
-Keep this path read-only in both the current conversation and the agent: do not
-edit files. Use read-only inspection within the active harness's tools and
-permissions. In OpenCode, obtain approval before running shell commands. Delegated
-agents must follow their configured tools and instructions. If the requested agent
-or model is unavailable, report the limitation instead of silently substituting
+When explicitly requested, delegate to `brainstorm` or select it as the primary
+agent, depending on how the environment provides it. Check the active model
+when switching agents or when the user requests a specific model. If the agent
+or model is unavailable or cannot be verified, say so. Never silently substitute
 another model.
+
+Pass along the request, relevant context, constraints, and established decisions.
+Keep both the conversation and the agent read-only. Respect tool permissions
+and obtain any required approvals before inspection. Present the ideas to the
+user and incorporate follow-up feedback.
 
 ## Source
 
