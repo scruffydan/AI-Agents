@@ -36,6 +36,7 @@ class AuthoringTests(unittest.TestCase):
         body = 'Check C:\\queries and the literal delimiter """.\n{{include:_example.md}}'
         (self.root / "source/prompts/_example.md").write_text("Explain the result.")
         _, metadata, _ = source.read_text().split("+++", 2)
+        self.assertNotIn("harnesses", tomllib.loads(metadata))
         source.write_text(f"+++{metadata}+++\n\n{body}")
         self.cli("build.py")
         codex = self.root / "build/codex/.codex/agents/database-review.toml"
@@ -45,7 +46,8 @@ class AuthoringTests(unittest.TestCase):
                          body.replace("{{include:_example.md}}", "Explain the result."))
         claude = self.root / "build/claude/agents/database-review.md"
         opencode = self.root / "build/opencode/agents/database-review.md"
-        for path in (claude, opencode):
+        antigravity = self.root / "build/antigravity/agents/database-review.md"
+        for path in (claude, opencode, antigravity):
             line = next(line for line in path.read_text().splitlines() if line.startswith("description: "))
             self.assertEqual(json.loads(line.removeprefix("description: ")), description)
         self.assertIn("tools: Read, Glob, Grep\n", claude.read_text())

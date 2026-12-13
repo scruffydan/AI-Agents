@@ -20,10 +20,11 @@ def create_agent(name: str, description: str, profile: str, harnesses: list[str]
     for harness in harnesses:
         build.resolve_model(profile, harness, False, None)
     path = build.AGENTS / f"{name}.md"
+    targets = "" if set(harnesses) == set(build.HARNESSES) else f"harnesses = {json.dumps(harnesses)}\n"
     content = (
         f"+++\ndescription = {json.dumps(description, ensure_ascii=False)}\n"
         f"model_profile = {json.dumps(profile)}\n"
-        f"harnesses = {json.dumps(harnesses)}\n+++\n\n"
+        f"{targets}+++\n\n"
         f"# {name.replace('-', ' ').title()}\n\n"
         "TODO: Describe the task, workflow, boundaries, and expected output.\n"
     )

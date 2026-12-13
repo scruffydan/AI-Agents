@@ -47,7 +47,5 @@ Resolve a review thread only after its response was posted successfully.
 
 Adapted from Theo Browne's
 [tstack leaving-pr-comments skill](https://github.com/t3dotgg/tstack/blob/6efae364201abc9d9f07443e9caa461f42e51090/skills/leaving-pr-comments/SKILL.md).
-The opening scopes formatting to authorized comments.
-The description was rewritten to name what the skill covers and
-excludes. Upstream's Codex-only `agents/openai.yaml` was not copied, and this
-source note was added. The upstream MIT notice is retained in [LICENSE](LICENSE).
+This adaptation clarifies which authorized comments use the format. The
+upstream MIT notice is retained in [LICENSE](LICENSE).

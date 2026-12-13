@@ -158,10 +158,11 @@ Rebuild and reinstall after editing. `build/` is generated.
   --description "Review database queries and identify performance problems."
 ```
 
-Edit `source/agents/database-review.md`. Its TOML frontmatter selects the
-`description`, `model_profile`, and `harnesses`; instructions go below it.
-The default profile is `deep_review`. Use `--profile` to choose another, and
-repeat `--harness` to select targets. Omitting targets selects all harnesses.
+Edit `source/agents/database-review.md`. Put `description` and `model_profile`
+in the TOML frontmatter and instructions below it. Use `--profile` to override
+the default `deep_review` profile. Agents target all supported harnesses by
+default. Repeat `--harness` to restrict the agent to a subset. Only restricted
+agents need a `harnesses` field.
 New shared agents use each renderer's defaults without Python changes. Claude
 Code gives them read-only file tools, and Antigravity gives them `read_file`
 and `run_command`; an agent that needs other access, such as the web, needs a

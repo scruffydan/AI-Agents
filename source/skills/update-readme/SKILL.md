@@ -1,13 +1,14 @@
 ---
 name: update-readme
-description: Checks whether README, AGENTS.md, or CLAUDE.md need updates after changes to behavior, setup, commands, or configuration. Use before committing such changes; skip internal-only refactors.
+description: Check whether the README and project instructions need updates after changes to behavior, setup, commands, or configuration. Use before committing such changes; skip internal-only refactors.
 ---
 
 # Keep Project Guidance Current
 
-When behavior, setup, or structure changes, check the README and existing
-AGENTS.md or CLAUDE.md files that apply to the changed directories. Update only
-affected guidance: commands, requirements, configuration, public behavior, or architecture.
+When behavior, setup, or structure changes, check the README and any repository
+or directory-specific agent instructions that apply to the changed files.
+Update only the affected commands, requirements, configuration, public behavior,
+or architecture guidance.
 Create new documentation when users or maintainers need guidance that existing
 documents cannot accommodate clearly.
 
