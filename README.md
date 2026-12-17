@@ -176,6 +176,11 @@ Agent model profiles refer to entries in `source/models.toml`. Each profile has
 values apply with `--work`, falling back to the normal value when omitted.
 OpenCode model IDs include their reasoning variant, such as `#high`.
 
+Skills can name models through a list in the same file. The build replaces
+`{{models:<name>}}` in a skill with the `models` array of `[<name>]`, or with
+`models_work` under `--work`. The `council` skill uses the `[council]` list; to
+change its reviewers, edit that list and reinstall.
+
 For native settings, edit `render_codex`, `render_claude`, or `render_opencode`
 in `renderers.py`. Each function keeps its defaults and named exceptions together.
 A new primary mode needs a renderer case and a shared agent definition.
