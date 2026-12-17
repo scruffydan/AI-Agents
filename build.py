@@ -28,6 +28,7 @@ BUILD = ROOT / "build"
 HARNESSES = ("codex", "claude", "opencode", "antigravity")
 OPENCODE_PROVIDERS = ("openai", "opencode")
 INCLUDE_RE = re.compile(r"\{\{include:([A-Za-z0-9_.-]+)\}\}")
+MODELS_RE = re.compile(r"\{\{models:([A-Za-z0-9_-]+)\}\}")
 NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 LAYOUT = {
     "opencode": {"base": "AGENTS.md", "skills": "skills"},
@@ -153,6 +154,35 @@ def resolve_model(
     return model
 
 
+def resolve_model_list(name: str, work: bool) -> list[str]:
+    values = model_profiles().get(name)
+    if not isinstance(values, dict):
+        raise ValueError(f"Unknown model list: {name}")
+    key = "models_work" if work and "models_work" in values else "models"
+    models = values.get(key)
+    if (not isinstance(models, list) or not models
+            or not all(isinstance(m, str) and m.strip() for m in models)):
+        raise ValueError(f"Model list {name!r} must set {key} to non-empty strings")
+    return models
+
+
+def render_skill_models(work: bool) -> dict[Path, str]:
+    """Fill {{models:<name>}} in skill Markdown; skills without one ship unchanged."""
+    rendered = {}
+    for path in sorted(SKILLS.rglob("*.md")):
+        if any(is_os_metadata(part) for part in path.relative_to(SKILLS).parts):
+            continue
+        text = path.read_text()
+        if MODELS_RE.search(text):
+            rendered[path.relative_to(SKILLS)] = MODELS_RE.sub(
+                lambda match: ", ".join(
+                    f"`{model}`" for model in resolve_model_list(match.group(1), work)
+                ),
+                text,
+            )
+    return rendered
+
+
 def load_agents() -> dict[str, dict]:
     agents = {}
     for path in sorted(AGENTS.glob("*.md")):
@@ -229,6 +259,7 @@ def build(
             if harness in agent["harnesses"]:
                 model = resolve_model(agent["model_profile"], harness, work, opencode_provider)
                 add(harness, name, renderers.RENDERERS[harness](agent, model))
+    skill_texts = render_skill_models(work)
 
     if BUILD.exists():
         shutil.rmtree(BUILD)
@@ -243,6 +274,8 @@ def build(
         shutil.copytree(
             SKILLS, output_dir / layout["skills"], ignore=ignore_os_metadata,
         )
+        for relative, text in skill_texts.items():
+            (output_dir / layout["skills"] / relative).write_text(text)
 
     for relative, rendered in outputs.items():
         destination = BUILD / relative

@@ -31,3 +31,8 @@ opencode_work = "google-vertex/claude-sonnet-5-5#high"
 claude = "claude-sonnet-5-5"
 codex = "gpt-6.1-terra"
 antigravity = "inherit"
+
+# Model lists fill {{models:<name>}} in skills. models_work applies with --work.
+[council]
+models = ["gpt-6.3-astra", "gemini-4-neon", "claude-opus-5-5"]
+models_work = ["claude-opus-5-5", "claude-fable-5-2", "gemini-4-neon"]
