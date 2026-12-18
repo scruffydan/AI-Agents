@@ -38,6 +38,8 @@ class AuthoringTests(unittest.TestCase):
         _, metadata, _ = source.read_text().split("+++", 2)
         self.assertNotIn("harnesses", tomllib.loads(metadata))
         source.write_text(f"+++{metadata}+++\n\n{body}")
+        models = self.root / "source/models.toml"
+        models.write_text(models.read_text().replace('antigravity = "Gemini 4 Neon"', 'antigravity = "pro"'))
         self.cli("build.py")
         codex = self.root / "build/codex/.codex/agents/database-review.toml"
         rendered = tomllib.loads(codex.read_text())
@@ -47,6 +49,7 @@ class AuthoringTests(unittest.TestCase):
         claude = self.root / "build/claude/agents/database-review.md"
         opencode = self.root / "build/opencode/agents/database-review.md"
         antigravity = self.root / "build/antigravity/agents/database-review.md"
+        self.assertIn("model: pro\n", antigravity.read_text())
         for path in (claude, opencode, antigravity):
             line = next(line for line in path.read_text().splitlines() if line.startswith("description: "))
             self.assertEqual(json.loads(line.removeprefix("description: ")), description)
