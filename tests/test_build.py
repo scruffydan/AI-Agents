@@ -302,9 +302,7 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(tools, expected)
                 # agy 1.5.17's sandbox is per project, not per agent.
                 self.assertNotIn("commandExecutionPolicy", header)
-                self.assertIn("\nmodel: inherit\n", header)
-                preferred = "Gemini Helium" if path.stem in {"docs-fetcher", "git-commit"} else "Gemini 4 Neon"
-                self.assertRegex(header, rf"\ndescription: .*{preferred}\b")
+                self.assertRegex(header, r"\nmodel: (inherit|flash|pro)\n")
                 self.assertIn("\nmainAgent: false\n", header)
 
     def test_opencode_brainstorm_keeps_interactive_behavior(self):

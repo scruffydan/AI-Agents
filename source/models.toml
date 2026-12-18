@@ -1,7 +1,7 @@
 # Shared agent definitions select one of these model profiles.
 # OpenCode values include their reasoning variant.
-# Antigravity model names are delegation preferences. Only tiers can go in
-# agent frontmatter, so named preferences fall back to the session model.
+# Antigravity accepts only a model tier: inherit, flash, or pro. Its docs do not
+# say which models flash and pro run, so agents inherit the session model.
 # A missing *_work value falls back to the normal harness value.
 
 [brainstorm]
@@ -9,25 +9,25 @@ opencode = "openai/gpt-6.3-astra#high"
 opencode_work = "google-vertex/claude-opus-5-5#high"
 claude = "claude-opus-5-5"
 codex = "gpt-6.3-astra"
-antigravity = "Gemini 4 Neon"
+antigravity = "inherit"
 
 [deep_review]
 opencode = "openai/gpt-6.3-astra#high"
 opencode_work = "google-vertex/claude-opus-5-5#high"
 claude = "claude-opus-5-5"
 codex = "gpt-6.3-astra"
-antigravity = "Gemini 4 Neon"
+antigravity = "inherit"
 
 [docs_fetcher]
 opencode = "openai/gpt-6.1-terra#low"
 opencode_work = "google-vertex/claude-sonnet-5-5#high"
 claude = "claude-sonnet-5-5"
 codex = "gpt-6.1-terra"
-antigravity = "Gemini Helium"
+antigravity = "inherit"
 
 [git_commit]
 opencode = "openai/gpt-6.1-terra#low"
 opencode_work = "google-vertex/claude-sonnet-5-5#high"
 claude = "claude-sonnet-5-5"
 codex = "gpt-6.1-terra"
-antigravity = "Gemini Helium"
+antigravity = "inherit"

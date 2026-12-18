@@ -112,13 +112,6 @@ def render_opencode(agent: dict, model: str | None) -> str:
 
 
 def render_antigravity(agent: dict, model: str) -> str:
-    # agy 1.6.1 skips agents with model names in frontmatter. The parent
-    # sees the description when choosing a subagent and its model.
-    description = agent["description"]
-    if model not in {"inherit", "flash", "pro", "flash_lite"}:
-        description += f" When delegating, select {model} if available."
-        model = "inherit"
-
     # Tool names verified with agy 1.5.17, which silently drops retired names
     # such as grep_search, list_dir, find_by_name, and read_url_content. Only
     # run_command can list or search files there, so file agents get it too.
@@ -126,7 +119,7 @@ def render_antigravity(agent: dict, model: str) -> str:
     tool_lines = "".join(f"  - {tool}\n" for tool in tools)
     return (
         f'---\nname: {yaml_scalar(agent["name"])}\n'
-        f'description: {yaml_scalar(description)}\n'
+        f'description: {yaml_scalar(agent["description"])}\n'
         f'model: {yaml_scalar(model)}\n'
         # Delegation only, matching the other harnesses' subagents.
         f'mainAgent: false\nsubagent: true\n'
