@@ -18,29 +18,41 @@ of these models: {{models:council}}. Use the models the user names instead, if
 any. If a model cannot be started from this harness, say which one and ask
 before running a smaller council or substituting another model.
 
-For code reviews or `council N`, ask each delegate for a score out of 10. Tell
-them to flag low-value or redundant tests and not deduct points for missing
-permanent tests on narrow fixes or UI polish when proof is provided.
+Ask each delegate for a score out of 10 in every round. Tell them to flag
+low-value or redundant tests and avoid deducting points for missing permanent
+tests on narrow fixes or UI polish when proof is provided.
 
 ## Running rounds
 
-- Verify findings against the code as they arrive. Wait for all delegates to
-  finish before making any changes. Without permission to fix, report after
-  one round, even if a score falls short.
-- When fixes are authorized, fix confirmed issues within scope, run relevant
-  checks, and have the delegates review the changes. Stop when all delegates
-  reach the requested score or no actionable findings remain. Report any
-  shortfall.
-- Fight scope creep: never add tests or helpers just to chase nits or higher
-  scores. If the PR size starts to grow meaningfully from review changes, stop
-  immediately and check with the user.
+`council` defaults to one round with no numeric target. `council N` sets a
+target of N/10 for each reviewer, with N from 1 through 10. Without explicit
+permission to fix issues, run exactly one round and report, even if a score
+falls short.
+
+With fixes authorized, allow up to three rounds including the initial review.
+Use a different limit only if the user explicitly requests it. In each round,
+wait for all reviewers and verify their findings against the code before
+editing. Stop if any of the following applies.
+
+- Every reviewer meets the requested target, if one was set.
+- No actionable findings remain.
+- The only findings repeat issues already addressed or rejected with evidence,
+  and the reviewers provide no new evidence.
+- The round limit has been reached.
+
+Otherwise, fix confirmed issues within scope and run relevant checks. Start
+another round only after meaningful fixes. Never change code solely to raise
+a score or satisfy a stylistic preference. If the changes would substantially
+expand the PR, stop and check with the user.
 
 ## Reporting
 
-Report all results in the thread. Only when the user authorizes publishing
-scores, add or update the table in the target PR description. Preserve the
-rest of the description and place the table before any final attribution
-line. Do not post a comment.
+In the thread, report findings, each reviewer's scores, unresolved
+disagreements, and why the review stopped.
+
+Only when the user authorizes publishing scores, add or update the table
+in the target PR description. Preserve the rest of the description and place
+the table before any final attribution line. Do not post a comment.
 
 ```markdown
 ## Council review
