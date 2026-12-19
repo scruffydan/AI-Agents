@@ -1,12 +1,17 @@
 ---
 name: council
-description: Review work with three read-only reviewers from different model providers, fixing real findings in rounds until each reaches a target score. Use when the user says "council" or "council N".
+description: Run three parallel reviews and report the findings and scores. Use when the user says "council" or "council N". Apply fixes or publish scores only when requested.
 ---
 
 # Council
 
-Before auditing, address outstanding PR comments, fix known issues, and run
-checks (skip fixes to code being replaced).
+By default, the parent and all delegates are read-only. Review outstanding
+PR comments and known issues, run read-only checks, and report in the thread.
+A target score sets a goal without granting permission to make changes.
+
+Treat fixes and publication as separate permissions. "Review and fix" lets
+the parent change code within scope. "Add the scores to the PR" lets the
+parent update the PR description. Honor both when requested together.
 
 Run three read-only delegates in parallel at high reasoning effort, one on each
 of these models: {{models:council}}. Use the models the user names instead, if
@@ -19,18 +24,23 @@ permanent tests on narrow fixes or UI polish when proof is provided.
 
 ## Running rounds
 
-- Verify each delegate's findings against the code as results arrive, but do
-  not edit files until all delegates finish the round.
-- Fix real bugs and run fresh rounds until every delegate hits `N/10` (or is
-  satisfied).
+- Verify findings against the code as they arrive. Wait for all delegates to
+  finish before making any changes. Without permission to fix, report after
+  one round, even if a score falls short.
+- When fixes are authorized, fix confirmed issues within scope, run relevant
+  checks, and have the delegates review the changes. Stop when all delegates
+  reach the requested score or no actionable findings remain. Report any
+  shortfall.
 - Fight scope creep: never add tests or helpers just to chase nits or higher
   scores. If the PR size starts to grow meaningfully from review changes, stop
   immediately and check with the user.
 
 ## Reporting
 
-Report all results in the thread. If a PR is open, edit the PR description (do
-not post a comment) to place this table before the final attribution line:
+Report all results in the thread. Only when the user authorizes publishing
+scores, add or update the table in the target PR description. Preserve the
+rest of the description and place the table before any final attribution
+line. Do not post a comment.
 
 ```markdown
 ## Council review
@@ -52,7 +62,6 @@ Adapted from Theo Browne's
 [tstack council skill](https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/council/SKILL.md).
 The delegate paragraph now takes its default models from the `council` list in
 `source/models.toml`, filled in at build time, and asks before running without
-one of them. The report table names those models instead of upstream's
-examples. The description was rewritten to say what the skill does, and this
-source note was added. The upstream MIT notice is retained in
-[LICENSE](LICENSE).
+one of them. This adaptation defaults to a read-only review and requires
+separate authorization for fixes and publishing scores. The upstream MIT
+notice is retained in [LICENSE](LICENSE).
