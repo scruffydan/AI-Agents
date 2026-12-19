@@ -131,12 +131,14 @@ New shared agents use each renderer's defaults without Python changes.
 
 Edit `source/skills/database-debugging/SKILL.md`. Keep YAML frontmatter to `name`
 and `description`, and keep instructions portable across harnesses. Supporting
-files can sit beside `SKILL.md` and use relative links. The whole folder is
-copied unchanged, without token expansion, except for macOS `.DS_Store` and Windows
-`Thumbs.db`, `ehthumbs.db`, and `Desktop.ini` metadata (Windows names match regardless
-of capitalization) and the `.claude` folders Claude Code leaves beside files it
-edits. Builds and installs exclude these entries; content comparisons ignore them
-so they do not trigger unnecessary reinstalls.
+files can sit beside `SKILL.md` and use relative links. When copying a skill
+folder, the build expands `{{models:<name>}}` in Markdown files using lists
+from `source/models.toml`. See [Models and harness settings](#models-and-harness-settings).
+
+Builds and installs exclude macOS `.DS_Store`, Windows `Thumbs.db`, `ehthumbs.db`
+and `Desktop.ini`, and the `.claude` folders Claude Code leaves beside files it
+edits. Windows metadata names match regardless of capitalization. Content
+comparisons ignore these entries so they do not trigger unnecessary reinstalls.
 
 Both creation commands require lowercase names with single hyphens, refuse to
 overwrite existing content, and create TODO instructions to finish before
