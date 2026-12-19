@@ -1,6 +1,6 @@
 ---
 name: catch-up
-description: Bring the user back up to speed on an old thread, PR, or branch, judging whether the work is still needed and refreshing it if so. Use when the user says "catch up" or "catch me up".
+description: Bring the user up to speed on an old thread, PR, or branch, assess whether the work is still needed, and recommend next steps. Use when the user says "catch up" or "catch me up".
 ---
 
 # Catch Up
@@ -8,16 +8,19 @@ description: Bring the user back up to speed on an old thread, PR, or branch, ju
 Get the user back into flow on an old thread with minimal cognitive load, or
 recommend clearing it out if the work is no longer needed.
 
-A "catch up" request authorizes rebasing this thread's own PR branch and
-pushing it with `--force-with-lease`. It does not authorize closing PRs or
-issues, posting comments, or stopping processes: recommend those and wait for
-the user's approval. Never merge or close a teammate's PR. Use
+A "catch up" request is read-only by default. Assess the work and recommend
+next steps. Rebase only when the user explicitly requests a branch update.
+Push only when explicitly authorized, and follow the shared Git rules.
+Keep local-only requests local.
+
+Closing PRs or issues, posting comments, and stopping processes require
+separate approval. Never merge or close a teammate's PR. Use
 `leaving-pr-comments` for every GitHub comment.
 
 ## 1. Check if the work is still needed
 
-Fetch latest `origin` and verify against live GitHub and the current default
-branch:
+Check live GitHub and the current default branch using read-only operations.
+Report any evidence gaps.
 
 - Was our PR already merged or closed?
 - Does the problem still exist on the default branch (not fixed, removed, or
@@ -54,14 +57,15 @@ work is still needed or when dropping is a borderline call.
    brief receipt. On any failure, report the blocker and leave the thread
    unsettled.
 
-## 2B. CONTINUE — modernize and ELI5
+## 2B. CONTINUE — assess and ELI5
 
-1. **Modernize:** Use `modernize` on our PR or branch.
-   - If the goal still holds but the implementation no longer fits, stop before
-     pushing and note the smallest credible rewrite in the ELI5.
-   - Use a disposable worktree if the active one has uncommitted user edits.
-   - With no PR yet, rebase a clean local branch onto latest base and leave
-     dirty edits untouched.
+1. **Assess:** Determine whether the branch needs a rebase, a rewrite, or
+   no changes. Recommend the smallest appropriate next step.
+   - Leave the branch untouched unless the user explicitly authorized an update.
+   - For an authorized PR update, follow `modernize` within that authorization.
+     Skip its push step unless the user authorized pushing.
+   - For an authorized local rebase without a PR, preserve uncommitted edits
+     and use a clean worktree.
 2. **ELI5:** Leave the thread unsettled and summarize in plain English so the
    user can scan it in 15 seconds (no commit logs or diff play-by-play):
    - **What this is:** one sentence on the problem and why it still matters.
@@ -77,6 +81,7 @@ Adapted from Theo Browne's
 [tstack catch-up skill](https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/catch-up/SKILL.md).
 DROP now recommends closes, comments, and cleanup and waits for approval
 instead of acting automatically. Harness-specific tool names were replaced
-with portable wording, and the CONTINUE rebase steps now defer to `modernize`.
+with portable wording. CONTINUE defaults to read-only assessment and uses
+`modernize` for explicitly authorized PR updates.
 The description was rewritten to say what the skill does, and this source note
 was added. The upstream MIT notice is retained in [LICENSE](LICENSE).
