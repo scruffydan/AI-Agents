@@ -253,6 +253,8 @@ class BuildTests(unittest.TestCase):
     def test_council_skill_gets_its_model_list_for_each_environment(self):
         with (self.root / "source/models.toml").open("rb") as handle:
             council = tomllib.load(handle)["council"]
+        skill = self.root / "source/skills/council/SKILL.md"
+        skill.chmod(0o444)
         for args, models in (((), council["models"]), (("--work",), council["models_work"])):
             with self.subTest(args=args):
                 self.build(*args)
@@ -260,7 +262,7 @@ class BuildTests(unittest.TestCase):
                 for path in ("claude/skills", "codex/.agents/skills", "opencode/skills",
                              "antigravity/skills"):
                     text = (self.root / "build" / path / "council/SKILL.md").read_text()
-                    self.assertIn(f"these models: {expected}.", text)
+                    self.assertEqual(text, skill.read_text().replace("{{models:council}}", expected))
                     self.assertNotIn("{{models:", text)
 
     def test_unknown_skill_model_list_fails_without_replacing_build(self):

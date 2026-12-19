@@ -78,12 +78,13 @@ def validate_skill_description(description: str) -> None:
         raise ValueError("expected a nonempty single-line description of at most 1024 characters without < or >")
 
 
-def validate_skill(folder: Path) -> None:
+def validate_skill(folder: Path, rendered: str | None = None) -> None:
     validate_name(folder.name)
     path = folder / "SKILL.md"
     if not path.is_file():
         raise ValueError("expected a skill folder containing SKILL.md")
-    lines = path.read_text(encoding="utf-8").splitlines()
+    text = rendered if rendered is not None else path.read_text(encoding="utf-8")
+    lines = text.splitlines()
     if not lines or lines[0] != "---" or "---" not in lines[1:]:
         raise ValueError("expected YAML frontmatter between --- lines")
     end = lines.index("---", 1)
@@ -172,9 +173,11 @@ def render_skill_models(work: bool) -> dict[Path, str]:
     for path in sorted(SKILLS.rglob("*.md")):
         if any(is_os_metadata(part) for part in path.relative_to(SKILLS).parts):
             continue
-        text = path.read_text()
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
         if MODELS_RE.search(text):
-            rendered[path.relative_to(SKILLS)] = MODELS_RE.sub(
+            rendered[path] = MODELS_RE.sub(
                 lambda match: ", ".join(
                     f"`{model}`" for model in resolve_model_list(match.group(1), work)
                 ),
@@ -237,11 +240,12 @@ def build(
     model_profiles.cache_clear()
     agents = load_agents()
     notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_bytes()
+    skill_texts = render_skill_models(work)
     for folder in sorted(SKILLS.iterdir()):
         if is_os_metadata(folder.name):
             continue
         try:
-            validate_skill(folder)
+            validate_skill(folder, skill_texts.get(folder / "SKILL.md"))
         except ValueError as exc:
             raise ValueError(f"{folder / 'SKILL.md'}: {exc}") from exc
 
@@ -259,7 +263,15 @@ def build(
             if harness in agent["harnesses"]:
                 model = resolve_model(agent["model_profile"], harness, work, opencode_provider)
                 add(harness, name, renderers.RENDERERS[harness](agent, model))
-    skill_texts = render_skill_models(work)
+
+    def copy_skill_file(source: str, destination: str) -> str:
+        text = skill_texts.get(Path(source))
+        if text is None:
+            return shutil.copy2(source, destination)
+        # Write the validated text before applying a potentially read-only mode.
+        Path(destination).write_text(text, encoding="utf-8")
+        shutil.copystat(source, destination)
+        return destination
 
     if BUILD.exists():
         shutil.rmtree(BUILD)
@@ -273,9 +285,8 @@ def build(
         shutil.copy(PROMPTS / "AGENTS.md", output_dir / layout["base"])
         shutil.copytree(
             SKILLS, output_dir / layout["skills"], ignore=ignore_os_metadata,
+            copy_function=copy_skill_file,
         )
-        for relative, text in skill_texts.items():
-            (output_dir / layout["skills"] / relative).write_text(text)
 
     for relative, rendered in outputs.items():
         destination = BUILD / relative
