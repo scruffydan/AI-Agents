@@ -168,6 +168,7 @@ class AuthoringTests(unittest.TestCase):
             header.replace("Read logs", "true") + "Body",
             header.replace("Read logs", "Query: logs") + "Body",
             header.replace("Read logs", "x" * 1025) + "Body",
+            header.replace("Read logs", "x" * 990 + " {{models:council}}") + "Body",
             header.replace("Read logs", "Read logs\nname: example") + "Body",
             header.replace("Read logs", "Read logs\ntools: all") + "Body",
             header.rstrip("-\n") + "\nBody",

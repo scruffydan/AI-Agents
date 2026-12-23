@@ -183,12 +183,14 @@ without angle brackets. For plain text, start with a letter. Quote ambiguous
 values such as `"on"` or `"Review: check the diff"` using JSON double quotes or
 YAML single quotes. Include a nonempty instruction body and keep it portable
 across harnesses. Link supporting files with relative paths inside the skill
-folder. The whole folder is
-copied unchanged, without token expansion, except for macOS `.DS_Store` and Windows
-`Thumbs.db`, `ehthumbs.db`, and `Desktop.ini` metadata (Windows names match regardless
-of capitalization) and the `.claude` folders Claude Code leaves beside files it
-edits. Builds and installs exclude these entries; content comparisons ignore them
-so they do not trigger unnecessary reinstalls.
+folder. When copying a skill folder, the build expands `{{models:<name>}}` in
+Markdown files using lists from `source/models.toml`. See
+[Models and harness settings](#models-and-harness-settings).
+
+Builds and installs exclude macOS `.DS_Store`, Windows `Thumbs.db`, `ehthumbs.db`
+and `Desktop.ini`, and the `.claude` folders Claude Code leaves beside files it
+edits. Windows metadata names match regardless of capitalization. Content
+comparisons ignore these entries so they do not trigger unnecessary reinstalls.
 
 Both creation commands require lowercase names with single hyphens, refuse to
 overwrite existing content, and create TODO instructions to finish before
@@ -237,6 +239,19 @@ models there. Pick the model in the app's Orchestrator settings, with
 `agy --model`, or with `/model` in the CLI; `agy models` lists the available
 names. See the [models](https://antigravity.google/docs/models) and
 [subagents](https://antigravity.google/docs/subagents) docs.
+
+Skills can name models through a list in `source/models.toml`. The build
+replaces `{{models:<name>}}` in skill Markdown with the `models` list from
+`[<name>]`. With `--work`, it uses `models_work` when present. Use letters,
+digits, underscores or hyphens in the list name, with no spaces in the
+placeholder. Malformed placeholders and unknown lists fail the build before
+it replaces the previous output.
+
+For example, `{{models:council}}` selects the reviewers in `[council]`. Edit
+that list and reinstall to change the default lineup. Council requests one
+read-only reviewer per model. If a reviewer fails, Council keeps completed
+reviews and asks how to proceed. Sharing private code requires permission
+for the providers and material involved.
 
 For native settings, edit `render_codex`, `render_claude`, `render_opencode`, or
 `render_antigravity` in `renderers.py`. Each function keeps its defaults and named exceptions together.

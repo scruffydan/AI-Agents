@@ -225,20 +225,18 @@ class BuildTests(unittest.TestCase):
             "opencode": "skills",
             "claude": "skills",
             "codex": ".agents/skills",
+            "antigravity": "skills",
         }
         for harness, directory in layouts.items():
             output = self.root / "build" / harness / directory
             for source in (self.root / "source/skills").glob("*/SKILL.md"):
                 with self.subTest(harness=harness, skill=source.parent.name):
-                    self.assertEqual(
-                        (output / source.relative_to(self.root / "source/skills")).read_bytes(),
-                        source.read_bytes(),
-                    )
                     for resource in source.parent.glob("*.md"):
-                        self.assertEqual(
-                            (output / source.parent.name / resource.name).read_bytes(),
-                            resource.read_bytes(),
-                        )
+                        built = (output / source.parent.name / resource.name).read_bytes()
+                        original = resource.read_bytes()
+                        self.assertNotIn(b"{{models:", built)
+                        if b"{{models:" not in original:
+                            self.assertEqual(built, original)
             for name in ("brainstorming", "thorough-plan", "code-review"):
                 with self.subTest(harness=harness, skill=name):
                     content = (output / name / "SKILL.md").read_text()
@@ -250,6 +248,54 @@ class BuildTests(unittest.TestCase):
                             "using-docs-fetcher", "implementation-workflow"):
                 with self.subTest(harness=harness, retired=retired):
                     self.assertFalse((output / retired).exists())
+
+    def test_council_skill_gets_its_model_list_for_each_environment(self):
+        with (self.root / "source/models.toml").open("rb") as handle:
+            council = tomllib.load(handle)["council"]
+        skill = self.root / "source/skills/council/SKILL.md"
+        skill.chmod(0o444)
+        for args, models in (((), council["models"]), (("--work",), council["models_work"])):
+            with self.subTest(args=args):
+                self.build(*args)
+                expected = ", ".join(f"`{model}`" for model in models)
+                for path in ("claude/skills", "codex/.agents/skills", "opencode/skills",
+                             "antigravity/skills"):
+                    text = (self.root / "build" / path / "council/SKILL.md").read_text()
+                    self.assertEqual(text, skill.read_text().replace("{{models:council}}", expected))
+                    self.assertNotIn("{{models:", text)
+
+    def test_unknown_skill_model_list_fails_without_replacing_build(self):
+        self.build()
+        before = (self.root / "build/claude/skills/council/SKILL.md").read_bytes()
+        skill = self.root / "source/skills/council/SKILL.md"
+        skill.write_text(skill.read_text().replace("{{models:council}}", "{{models:missing}}"))
+        result = subprocess.run(
+            [sys.executable, "build.py"], cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Unknown model list: missing", result.stderr)
+        self.assertEqual((self.root / "build/claude/skills/council/SKILL.md").read_bytes(), before)
+
+    def test_malformed_model_placeholder_preserves_previous_build(self):
+        self.build("claude")
+        output = self.root / "build"
+        before = {p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+        page = self.root / "source/skills/catch-up/example.md"
+        for token in ("{{models: council}}", "{{models:}}", "{{models:council"):
+            with self.subTest(token=token):
+                page.write_text("Reviewers: {{models:council}}\nOther: " + token)
+                result = subprocess.run(
+                    [sys.executable, "build.py", "codex"], cwd=self.root,
+                    capture_output=True, text=True,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Invalid model placeholder", result.stderr)
+                self.assertIn("example.md", result.stderr)
+                self.assertIn("{{models:<name>}}", result.stderr)
+                self.assertEqual(
+                    {p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()},
+                    before,
+                )
 
     def test_brainstorm_models_are_used_by_claude_and_codex(self):
         for args in ((), ("--work",)):

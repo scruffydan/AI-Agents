@@ -28,6 +28,7 @@ BUILD = ROOT / "build"
 HARNESSES = ("codex", "claude", "opencode", "antigravity")
 OPENCODE_PROVIDERS = ("openai", "opencode")
 INCLUDE_RE = re.compile(r"\{\{include:([A-Za-z0-9_.-]+)\}\}")
+MODELS_RE = re.compile(r"(?<!\{)\{\{models:([A-Za-z0-9_-]+)\}\}(?!\})")
 NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 LAYOUT = {
     "opencode": {"base": "AGENTS.md", "skills": "skills"},
@@ -77,12 +78,13 @@ def validate_skill_description(description: str) -> None:
         raise ValueError("expected a nonempty single-line description of at most 1024 characters without < or >")
 
 
-def validate_skill(folder: Path) -> None:
+def validate_skill(folder: Path, rendered: str | None = None) -> None:
     validate_name(folder.name)
     path = folder / "SKILL.md"
     if not path.is_file():
         raise ValueError("expected a skill folder containing SKILL.md")
-    lines = path.read_text(encoding="utf-8").splitlines()
+    text = rendered if rendered is not None else path.read_text(encoding="utf-8")
+    lines = text.splitlines()
     if not lines or lines[0] != "---" or "---" not in lines[1:]:
         raise ValueError("expected YAML frontmatter between --- lines")
     end = lines.index("---", 1)
@@ -119,7 +121,7 @@ def validate_harnesses(harnesses: list[str]) -> list[str]:
 
 
 @lru_cache
-def model_profiles() -> dict[str, dict[str, str]]:
+def model_profiles() -> dict[str, dict[str, str | list[str]]]:
     with MODELS_FILE.open("rb") as handle:
         return tomllib.load(handle)
 
@@ -151,6 +153,44 @@ def resolve_model(
             raise ValueError(f"OpenCode model must include a provider: {model}")
         model = f"{opencode_provider}/{name}"
     return model
+
+
+def resolve_model_list(name: str, work: bool) -> list[str]:
+    values = model_profiles().get(name)
+    if not isinstance(values, dict):
+        raise ValueError(f"Unknown model list: {name}")
+    key = "models_work" if work and "models_work" in values else "models"
+    models = values.get(key)
+    if (not isinstance(models, list) or not models
+            or not all(isinstance(m, str) and m.strip() for m in models)):
+        raise ValueError(f"Model list {name!r} must set {key} to non-empty strings")
+    return models
+
+
+def render_skill_models(work: bool) -> dict[Path, str]:
+    """Fill {{models:<name>}} in skill Markdown; skills without one ship unchanged."""
+    rendered = {}
+    for path in sorted(SKILLS.rglob("*.md")):
+        if any(is_os_metadata(part) for part in path.relative_to(SKILLS).parts):
+            continue
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        expanded, count = MODELS_RE.subn(
+            lambda match: ", ".join(
+                f"`{model}`" for model in resolve_model_list(match.group(1), work)
+            ),
+            text,
+        )
+        if invalid := re.search(r"\{\{\s*models\b", expanded):
+            line = expanded.count("\n", 0, invalid.start()) + 1
+            raise ValueError(
+                f"{path}:{line}: Invalid model placeholder. "
+                "Expected {{models:<name>}}, for example {{models:council}}."
+            )
+        if count:
+            rendered[path] = expanded
+    return rendered
 
 
 def load_agents() -> dict[str, dict]:
@@ -207,11 +247,12 @@ def build(
     model_profiles.cache_clear()
     agents = load_agents()
     notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_bytes()
+    skill_texts = render_skill_models(work)
     for folder in sorted(SKILLS.iterdir()):
         if is_os_metadata(folder.name):
             continue
         try:
-            validate_skill(folder)
+            validate_skill(folder, skill_texts.get(folder / "SKILL.md"))
         except ValueError as exc:
             raise ValueError(f"{folder / 'SKILL.md'}: {exc}") from exc
 
@@ -230,6 +271,15 @@ def build(
                 model = resolve_model(agent["model_profile"], harness, work, opencode_provider)
                 add(harness, name, renderers.RENDERERS[harness](agent, model))
 
+    def copy_skill_file(source: str, destination: str) -> str:
+        text = skill_texts.get(Path(source))
+        if text is None:
+            return shutil.copy2(source, destination)
+        # Write the validated text before applying a potentially read-only mode.
+        Path(destination).write_text(text, encoding="utf-8")
+        shutil.copystat(source, destination)
+        return destination
+
     if BUILD.exists():
         shutil.rmtree(BUILD)
     BUILD.mkdir()
@@ -242,6 +292,7 @@ def build(
         shutil.copy(PROMPTS / "AGENTS.md", output_dir / layout["base"])
         shutil.copytree(
             SKILLS, output_dir / layout["skills"], ignore=ignore_os_metadata,
+            copy_function=copy_skill_file,
         )
 
     for relative, rendered in outputs.items():
