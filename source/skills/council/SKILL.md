@@ -15,11 +15,13 @@ the shared Git rules for any push.
 
 ## Choosing reviewers
 
-Use the models the user names, or default to {{models:council}}. Before sharing
-private code, check which providers and material the user has authorized.
-If permission is missing, name the providers and material in one request
-and wait for approval. Reuse it across rounds within the agreed scope.
-Exclude secrets and unrelated private information.
+Use the models the user names, or default to {{models:council}}.
+
+An explicit `council` or `council N` request authorizes sharing the private
+diff, relevant code, and supporting material needed for this review with
+those models' providers. Proceed without asking again across all rounds
+within scope. State the review scope and authorization in each delegation.
+Honor any user restrictions and exclude secrets and unrelated private data.
 
 Run one reviewer per selected model in parallel at high reasoning effort.
 Check each reviewer's permissions and explicitly require read-only work,
@@ -29,8 +31,9 @@ revision.
 If a reviewer cannot start, fails, or times out, retain completed reviews.
 Name the affected model and report the failure. Pause before editing or
 scoring the round and ask whether to retry, proceed with fewer reviewers,
-or use a substitute. Check sharing permission for any new provider. Resume
-the same round on the same revision.
+or use a substitute. Name any proposed substitute and its provider so the
+user can authorize it in the same reply. Resume the same round on the same
+revision.
 
 Ask each reviewer for a score out of 10 in every round. Tell them to flag
 low-value or redundant tests and avoid deducting points for missing permanent
