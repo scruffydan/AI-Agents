@@ -28,7 +28,7 @@ BUILD = ROOT / "build"
 HARNESSES = ("codex", "claude", "opencode", "antigravity")
 OPENCODE_PROVIDERS = ("openai", "opencode")
 INCLUDE_RE = re.compile(r"\{\{include:([A-Za-z0-9_.-]+)\}\}")
-MODELS_RE = re.compile(r"\{\{models:([A-Za-z0-9_-]+)\}\}")
+MODELS_RE = re.compile(r"(?<!\{)\{\{models:([A-Za-z0-9_-]+)\}\}(?!\})")
 NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 LAYOUT = {
     "opencode": {"base": "AGENTS.md", "skills": "skills"},
@@ -121,7 +121,7 @@ def validate_harnesses(harnesses: list[str]) -> list[str]:
 
 
 @lru_cache
-def model_profiles() -> dict[str, dict[str, str]]:
+def model_profiles() -> dict[str, dict[str, str | list[str]]]:
     with MODELS_FILE.open("rb") as handle:
         return tomllib.load(handle)
 
@@ -176,13 +176,20 @@ def render_skill_models(work: bool) -> dict[Path, str]:
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8")
-        if MODELS_RE.search(text):
-            rendered[path] = MODELS_RE.sub(
-                lambda match: ", ".join(
-                    f"`{model}`" for model in resolve_model_list(match.group(1), work)
-                ),
-                text,
+        expanded, count = MODELS_RE.subn(
+            lambda match: ", ".join(
+                f"`{model}`" for model in resolve_model_list(match.group(1), work)
+            ),
+            text,
+        )
+        if invalid := re.search(r"\{\{\s*models\b", expanded):
+            line = expanded.count("\n", 0, invalid.start()) + 1
+            raise ValueError(
+                f"{path}:{line}: Invalid model placeholder. "
+                "Expected {{models:<name>}}, for example {{models:council}}."
             )
+        if count:
+            rendered[path] = expanded
     return rendered
 
 

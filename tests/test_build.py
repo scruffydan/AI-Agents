@@ -232,12 +232,11 @@ class BuildTests(unittest.TestCase):
             for source in (self.root / "source/skills").glob("*/SKILL.md"):
                 with self.subTest(harness=harness, skill=source.parent.name):
                     for resource in source.parent.glob("*.md"):
-                        if "{{models:" in resource.read_text():
-                            continue  # Covered by the model-list test.
-                        self.assertEqual(
-                            (output / source.parent.name / resource.name).read_bytes(),
-                            resource.read_bytes(),
-                        )
+                        built = (output / source.parent.name / resource.name).read_bytes()
+                        original = resource.read_bytes()
+                        self.assertNotIn(b"{{models:", built)
+                        if b"{{models:" not in original:
+                            self.assertEqual(built, original)
             for name in ("brainstorming", "thorough-plan", "code-review"):
                 with self.subTest(harness=harness, skill=name):
                     content = (output / name / "SKILL.md").read_text()
@@ -276,6 +275,27 @@ class BuildTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Unknown model list: missing", result.stderr)
         self.assertEqual((self.root / "build/claude/skills/council/SKILL.md").read_bytes(), before)
+
+    def test_malformed_model_placeholder_preserves_previous_build(self):
+        self.build("claude")
+        output = self.root / "build"
+        before = {p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()}
+        page = self.root / "source/skills/catch-up/example.md"
+        for token in ("{{models: council}}", "{{models:}}", "{{models:council"):
+            with self.subTest(token=token):
+                page.write_text("Reviewers: {{models:council}}\nOther: " + token)
+                result = subprocess.run(
+                    [sys.executable, "build.py", "codex"], cwd=self.root,
+                    capture_output=True, text=True,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Invalid model placeholder", result.stderr)
+                self.assertIn("example.md", result.stderr)
+                self.assertIn("{{models:<name>}}", result.stderr)
+                self.assertEqual(
+                    {p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()},
+                    before,
+                )
 
     def test_brainstorm_models_are_used_by_claude_and_codex(self):
         for args in ((), ("--work",)):

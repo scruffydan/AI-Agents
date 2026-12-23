@@ -242,9 +242,16 @@ names. See the [models](https://antigravity.google/docs/models) and
 
 Skills can name models through a list in `source/models.toml`. The build
 replaces `{{models:<name>}}` in skill Markdown with the `models` list from
-`[<name>]`. With `--work`, it uses `models_work` when present. To change the
-default council reviewers, edit `[council]` and reinstall. The list names
-requested reviewers and does not change which models a harness can run.
+`[<name>]`. With `--work`, it uses `models_work` when present. Use letters,
+digits, underscores or hyphens in the list name, with no spaces in the
+placeholder. Malformed placeholders and unknown lists fail the build before
+it replaces the previous output.
+
+For example, `{{models:council}}` selects the reviewers in `[council]`. Edit
+that list and reinstall to change the default lineup. Council requests one
+read-only reviewer per model. If a reviewer fails, Council keeps completed
+reviews and asks how to proceed. Sharing private code requires permission
+for the providers and material involved.
 
 For native settings, edit `render_codex`, `render_claude`, `render_opencode`, or
 `render_antigravity` in `renderers.py`. Each function keeps its defaults and named exceptions together.
