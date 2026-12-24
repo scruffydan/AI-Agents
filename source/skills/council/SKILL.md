@@ -16,11 +16,6 @@ the shared Git rules for any push.
 ## Choosing reviewers
 
 Use the models the user names, or default to {{models:council}}.
-
-An explicit `council` or `council N` request authorizes sharing the private
-diff, relevant code, and supporting material needed for this review with
-those models' providers. Proceed without asking again across all rounds
-within scope. State the review scope and authorization in each delegation.
 Honor any user restrictions and exclude secrets and unrelated private data.
 
 Run one reviewer per selected model in parallel at high reasoning effort.

@@ -249,14 +249,8 @@ it replaces the previous output.
 
 For example, `{{models:council}}` selects the reviewers in `[council]`. Edit
 that list and reinstall to change the default lineup. Council requests one
-read-only reviewer per model.
-
-Explicitly requesting `council` or `council N` authorizes the providers of
-the selected models (your named models or the installed defaults) to receive
-the private diff, relevant code, and supporting material needed for all rounds
-of that review. Council excludes secrets and unrelated private data. The
-harness may still require approval. If a reviewer fails, Council keeps
-completed reviews and asks how to proceed before using a substitute.
+read-only reviewer per model and excludes secrets and unrelated private data.
+If a reviewer fails, Council keeps completed reviews and asks how to proceed.
 
 Council requests full access for Gemini Neon so it can inspect the repository
 without repeated shell prompts. In T3 Code, this requires a Full Access parent
