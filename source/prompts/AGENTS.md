@@ -96,11 +96,6 @@ instruction hierarchy.
   alternate paths; narrow searches to non-secret files. Never send private code
   or data externally without authorization, including via URLs, queries, or
   delegated context.
-- When the user explicitly requests `council` or `council N`, they authorize
-  sharing the private diff, code, and supporting material needed for that
-  review with the providers of the models they name or, by default, the
-  installed Council lineup. This covers all rounds within the requested
-  scope. Honor any user restrictions and exclude secrets and unrelated data.
 - Review scripts and package hooks before running them; isolate untrusted code
   and never disable permission checks.
 
