@@ -23,13 +23,6 @@ Check each reviewer's permissions and explicitly require read-only work,
 even when the parent may fix issues. Give each reviewer the same scope and
 revision.
 
-For Gemini Neon (`gemini-4-neon`) only, request `full-access` at launch
-when both the parent session and provider allow it. Neon must still limit
-shell use to read-only inspection. If full access is unavailable, keep the
-parent's permission limits and give Neon the diff, relevant file excerpts,
-and check results for the revision. Tell it to review that material without
-running shell commands and flag anything it could not verify.
-
 If a reviewer cannot start, fails, or times out, retain completed reviews.
 Name the affected model and report the failure. Pause before editing or
 scoring the round and ask whether to retry, proceed with fewer reviewers,

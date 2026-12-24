@@ -252,12 +252,6 @@ that list and reinstall to change the default lineup. Council requests one
 read-only reviewer per model and excludes secrets and unrelated private data.
 If a reviewer fails, Council keeps completed reviews and asks how to proceed.
 
-Council requests full access for Gemini Neon so it can inspect the repository
-without repeated shell prompts. In T3 Code, this requires a Full Access parent
-session. In that mode, Neon's read-only role relies on instructions. When
-full access is unavailable, Council supplies the diff, relevant excerpts, and
-check results for Neon to review without shell commands.
-
 For native settings, edit `render_codex`, `render_claude`, `render_opencode`, or
 `render_antigravity` in `renderers.py`. Each function keeps its defaults and named exceptions together.
 A new primary mode needs a renderer case and a shared agent definition.
