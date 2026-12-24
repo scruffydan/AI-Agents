@@ -249,9 +249,8 @@ it replaces the previous output.
 
 For example, `{{models:council}}` selects the reviewers in `[council]`. Edit
 that list and reinstall to change the default lineup. Council requests one
-read-only reviewer per model. If a reviewer fails, Council keeps completed
-reviews and asks how to proceed. Sharing private code requires permission
-for the providers and material involved.
+read-only reviewer per model and excludes secrets and unrelated private data.
+If a reviewer fails, Council keeps completed reviews and asks how to proceed.
 
 For native settings, edit `render_codex`, `render_claude`, `render_opencode`, or
 `render_antigravity` in `renderers.py`. Each function keeps its defaults and named exceptions together.
